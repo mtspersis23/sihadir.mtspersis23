@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# SIHADIR project planning & UI designs
+/docs/
+/design UI/
+/todo.md
+
