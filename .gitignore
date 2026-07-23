@@ -44,4 +44,6 @@ next-env.d.ts
 /docs/
 /design UI/
 /todo.md
+/datapenting/
 
+/app/generated/prisma
