@@ -2,6 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { logoutAction } from "@/src/modules/auth/actions/login.action";
 
 export function Topbar() {
   const pathname = usePathname();
@@ -29,6 +30,17 @@ export function Topbar() {
            <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center overflow-hidden border border-outline-variant cursor-pointer">
               <span className="material-symbols-outlined text-sm">person</span>
            </div>
+           <button 
+             onClick={async () => {
+               await logoutAction();
+               window.location.href = "/login";
+             }}
+             aria-label="logout" 
+             className="p-1 rounded-full text-on-surface-variant hover:bg-surface-container transition-all"
+             title="Keluar"
+           >
+             <span className="material-symbols-outlined text-sm">logout</span>
+           </button>
         </div>
       </header>
 
@@ -58,9 +70,20 @@ export function Topbar() {
           <button aria-label="help" className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container transition-all">
             <span className="material-symbols-outlined">help</span>
           </button>
-          <div className="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-2 bg-secondary-container flex items-center justify-center text-on-secondary-container">
+          <div className="w-8 h-8 rounded-full overflow-hidden border border-outline-variant ml-2 bg-secondary-container flex items-center justify-center text-on-secondary-container" title="Administrator">
             <span className="font-bold text-xs">AD</span>
           </div>
+          <button 
+            onClick={async () => {
+              await logoutAction();
+              window.location.href = "/login";
+            }}
+            aria-label="logout" 
+            className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container transition-all"
+            title="Keluar"
+          >
+            <span className="material-symbols-outlined">logout</span>
+          </button>
         </div>
       </header>
     </>
