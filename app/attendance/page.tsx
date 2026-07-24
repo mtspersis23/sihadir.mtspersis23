@@ -20,7 +20,12 @@ export default async function AttendancePage() {
       </div>
       <AttendanceClient
         initialAssignments={assignments}
-        currentUser={sessionRes.data}
+        currentUser={{
+          id: sessionRes.data.user.id,
+          email: sessionRes.data.user.email,
+          role: sessionRes.data.user.role,
+          teacher: sessionRes.data.teacher,
+        }}
       />
     </DashboardLayout>
   );

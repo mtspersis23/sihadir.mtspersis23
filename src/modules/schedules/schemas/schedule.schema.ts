@@ -3,7 +3,7 @@ import { DayOfWeek } from "@prisma/client";
 
 export const CreateScheduleSchema = z.object({
   dayOfWeek: z.nativeEnum(DayOfWeek, {
-    errorMap: () => ({ message: "Hari tidak valid" }),
+    message: "Hari tidak valid",
   }),
   periodId: z.string().uuid({ message: "Jam Pelajaran (JP) tidak valid" }),
   classId: z.string().uuid({ message: "Kelas tidak valid" }),

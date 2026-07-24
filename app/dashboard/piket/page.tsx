@@ -27,7 +27,12 @@ export default async function PiketMonitoringPage() {
       </div>
       <PiketMonitoringClient
         initialList={monitoringList}
-        currentUser={sessionRes.data}
+        currentUser={{
+          id: sessionRes.data.user.id,
+          email: sessionRes.data.user.email,
+          role: sessionRes.data.user.role,
+          teacher: sessionRes.data.teacher,
+        }}
       />
     </DashboardLayout>
   );
