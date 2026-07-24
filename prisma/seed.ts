@@ -52,6 +52,32 @@ async function main() {
   }
   console.log("Periods (JP 1 - 8) seeded successfully!");
 
+  // 3.5. Seed Subjects
+  const subjectsList = [
+    { code: "MTK", name: "Matematika" },
+    { code: "IND", name: "Bahasa Indonesia" },
+    { code: "ING", name: "Bahasa Inggris" },
+    { code: "IPA", name: "Ilmu Pengetahuan Alam" },
+    { code: "IPS", name: "Ilmu Pengetahuan Sosial" },
+    { code: "QH", name: "Al-Qur'an Hadits" },
+    { code: "AA", name: "Akidah Akhlak" },
+    { code: "FQH", name: "Fikih" },
+    { code: "SKI", name: "Sejarah Kebudayaan Islam" },
+    { code: "PKN", name: "Pendidikan Pancasila dan Kewarganegaraan" },
+    { code: "SBK", name: "Seni Budaya dan Keterampilan" },
+    { code: "PJOK", name: "Pendidikan Jasmani, Olahraga, dan Kesehatan" },
+    { code: "ARB", name: "Bahasa Arab" },
+  ];
+
+  for (const s of subjectsList) {
+    await prisma.subject.upsert({
+      where: { code: s.code },
+      update: {},
+      create: s,
+    });
+  }
+  console.log("Subjects seeded successfully!");
+
   // 4. Seed Users
   const adminPassword = await bcrypt.hash("Admin123!", 10);
   const kurikulumPassword = await bcrypt.hash("Kurikulum123!", 10);

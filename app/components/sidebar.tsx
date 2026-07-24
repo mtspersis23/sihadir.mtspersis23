@@ -12,7 +12,7 @@ const navItems = [
   { href: "#", icon: "book", label: "Subjects" },
   { href: "#", icon: "calendar_today", label: "Academic Year" },
   { href: "#", icon: "event_note", label: "Semester" },
-  { href: "#", icon: "assignment_ind", label: "Teaching Assignments" },
+  { href: "/dashboard/schedules", icon: "assignment_ind", label: "Teaching Assignments" },
   { href: "/attendance", icon: "how_to_reg", label: "Student Attendance" },
   { href: "#", icon: "person_check", label: "Teacher Attendance" },
   { href: "/reports", icon: "assessment", label: "Reports" },
