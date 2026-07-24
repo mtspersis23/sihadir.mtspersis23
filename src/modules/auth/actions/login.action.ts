@@ -25,10 +25,10 @@ export async function loginAction(input: LoginInput) {
       success: true,
       role: user.role,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error.message || "Terjadi kesalahan internal",
+      error: error instanceof Error ? error.message : "Terjadi kesalahan internal",
     };
   }
 }

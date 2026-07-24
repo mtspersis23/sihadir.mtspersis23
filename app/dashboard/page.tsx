@@ -7,7 +7,7 @@ export default function DashboardPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h2 className="text-headline-lg font-headline-lg text-on-surface">Overview</h2>
-            <p className="text-body-sm font-body-sm text-on-surface-variant">Welcome back to the SIHADIR Administrator Dashboard.</p>
+            <p className="text-body-sm font-body-sm text-on-surface-variant">Welcome back to the SI AA Administrator Dashboard.</p>
           </div>
           <div className="flex gap-3 w-full md:w-auto">
             <button className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-primary text-on-primary px-4 py-2 rounded-lg text-label-md font-label-md hover:bg-surface-tint transition-colors shadow-sm cursor-pointer">
@@ -177,7 +177,7 @@ export default function DashboardPage() {
             {/* Today's Schedule */}
             <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-level-1">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-headline-md font-headline-md text-on-surface">Today's Schedule</h3>
+                <h3 className="text-headline-md font-headline-md text-on-surface">Today&apos;s Schedule</h3>
                 <span className="text-label-sm font-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded">Nov 14</span>
               </div>
               <div className="space-y-4">

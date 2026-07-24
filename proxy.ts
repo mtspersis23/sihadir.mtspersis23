@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { jwtVerify } from "jose";
+import { jwtVerify, type JWTPayload } from "jose";
 
 const JWT_SECRET = process.env.JWT_SECRET || "sihadir-super-secret-key-123!";
 
@@ -22,12 +22,12 @@ export async function proxy(request: NextRequest) {
   const isLoginPath = pathname === "/login";
 
   // 3. Verify JWT
-  let payload: any = null;
+  let payload: (JWTPayload & { role?: string }) | null = null;
   if (token) {
     try {
       const secretKey = new TextEncoder().encode(JWT_SECRET);
       const { payload: verifiedPayload } = await jwtVerify(token, secretKey);
-      payload = verifiedPayload;
+      payload = verifiedPayload as JWTPayload & { role?: string };
     } catch (err) {
       console.error("JWT verification failed in middleware:", err);
     }

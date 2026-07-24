@@ -8,7 +8,7 @@ export function Topbar() {
   const pathname = usePathname();
 
   // Determine title based on pathname
-  let title = "SIHADIR";
+  let title = "SI AA";
   if (pathname.includes("/dashboard")) title = "Overview";
   if (pathname.includes("/students")) title = "Student Management";
   if (pathname.includes("/teachers")) title = "Teacher Management";
@@ -24,7 +24,7 @@ export function Topbar() {
           <button className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container transition-all">
             <span className="material-symbols-outlined">menu</span>
           </button>
-          <h1 className="text-headline-sm font-headline-sm text-primary font-bold">SIHADIR</h1>
+          <h1 className="text-headline-sm font-headline-sm text-primary font-bold">SI AA</h1>
         </div>
         <div className="flex items-center gap-2">
            <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center overflow-hidden border border-outline-variant cursor-pointer">

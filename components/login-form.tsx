@@ -52,9 +52,9 @@ export function LoginForm({
           <form onSubmit={handleSubmit} className="p-6 md:p-8 flex flex-col justify-center">
             <FieldGroup className="space-y-4">
               <div className="flex flex-col items-center gap-2 text-center mb-4">
-                <h1 className="text-2xl font-bold tracking-tight text-emerald-950">SIHADIR v2.0</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-emerald-950">SI AA v2.0</h1>
                 <p className="text-sm text-muted-foreground max-w-[280px]">
-                  Sistem Informasi Data Siswa dan Kehadiran MTs Persis 23
+                  Sistem Informasi Administrasi Asatidz MTs Persis 23
                 </p>
               </div>
 

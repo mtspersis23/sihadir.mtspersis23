@@ -31,23 +31,22 @@ export function Sidebar() {
           src="/logo-mts-persis.png"
         />
         <div>
-          <h1 className="text-headline-lg font-headline-lg font-bold text-primary">SIHADIR</h1>
-          <p className="text-label-sm font-label-sm text-on-surface-variant">Management System</p>
+          <h1 className="text-headline-lg font-headline-lg font-bold text-primary">SI AA</h1>
+          <p className="text-label-sm font-label-sm text-on-surface-variant">Sistem Informasi Administrasi Asatidz</p>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-4 space-y-1">
         {navItems.map((item, index) => {
           const isActive = pathname === item.href || (pathname?.startsWith(item.href) && item.href !== "#" && item.href !== "/");
-          
+
           return (
             <Link
               key={index}
               href={item.href}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-label-md font-label-md transition-all duration-200 group ${
-                isActive
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-label-md font-label-md transition-all duration-200 group ${isActive
                   ? "bg-primary-container/10 text-primary border-l-4 border-primary font-bold opacity-80"
                   : "text-on-surface-variant hover:bg-surface-container-high"
-              } ${item.label === 'Settings' ? 'mt-auto' : ''}`}
+                } ${item.label === 'Settings' ? 'mt-auto' : ''}`}
             >
               <span className={`material-symbols-outlined ${isActive ? 'fill' : 'group-hover:text-primary transition-colors'}`}>
                 {item.icon}

@@ -11,8 +11,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SIHADIR - Management System",
-  description: "Aplikasi Pegangan Guru & Staff MTs Persis 23 untuk pengelolaan data siswa dan absensi.",
+  title: "SI AA - Management System",
+  description: "Aplikasi Pegangan Asatidz & Staff MTs Persis 23 untuk pengelolaan data siswa dan absensi.",
 };
 
 export default function RootLayout({
