@@ -5,6 +5,7 @@ import { AttendanceStatus } from "@prisma/client";
 import { getAssignmentDetailsAction } from "../actions/attendance.action";
 import { CheckInCard } from "./check-in-card";
 import { StudentAttendanceTable } from "./student-attendance-table";
+import { TeacherAbsenceModal } from "./teacher-absence-modal";
 
 interface AssignmentListProps {
   id: string;
@@ -31,6 +32,7 @@ export function AttendanceClient({ initialAssignments, currentUser }: Attendance
   const [selectedDetails, setSelectedDetails] = useState<any | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
+  const [isAbsenceModalOpen, setIsAbsenceModalOpen] = useState(false);
 
   const isAdmin = currentUser.role === "ADMIN" || currentUser.role === "CURRICULUM";
 
@@ -215,12 +217,23 @@ export function AttendanceClient({ initialAssignments, currentUser }: Attendance
                   </p>
                 </div>
                 
-                {/* Admin info badge */}
-                {isAdmin && (
+                {/* Admin info badge or Teacher leave request button */}
+                {isAdmin ? (
                   <div className="bg-surface-container-high p-3 rounded-lg border border-outline-variant/60 text-right">
                     <span className="text-[10px] uppercase font-bold text-primary block">Bypass Kehadiran Admin</span>
                     <span className="text-[11px] font-semibold text-on-surface-variant">Bisa mengisi langsung tanpa GPS</span>
                   </div>
+                ) : (
+                  !selectedDetails.teacherAttendance && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAbsenceModalOpen(true)}
+                      className="px-4 py-2 border border-error text-error hover:bg-error-container/10 rounded-lg text-label-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">event_busy</span>
+                      Ajukan Izin & Tugas
+                    </button>
+                  )
                 )}
               </div>
 
@@ -272,6 +285,34 @@ export function AttendanceClient({ initialAssignments, currentUser }: Attendance
                   />
                 </div>
               )}
+
+              {/* Absence Modal */}
+              <TeacherAbsenceModal
+                dailyAssignmentId={selectedDetails.id}
+                className={selectedDetails.class.name}
+                subjectName={selectedDetails.subject.name}
+                periodName={`JP ${selectedDetails.period.periodNumber}`}
+                isOpen={isAbsenceModalOpen}
+                onClose={() => setIsAbsenceModalOpen(false)}
+                onSuccess={() => {
+                  // Update parent status so sidebar list updates
+                  setAssignments((prev) =>
+                    prev.map((a) =>
+                      a.id === selectedDetails.id
+                        ? {
+                            ...a,
+                            teacherAttendance: {
+                              status: "EXCUSED",
+                              checkInTime: null,
+                            },
+                          }
+                        : a
+                    )
+                  );
+                  // Re-fetch details to sync states
+                  fetchAssignmentDetails(selectedDetails.id);
+                }}
+              />
             </div>
           ) : null}
         </div>

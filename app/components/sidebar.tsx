@@ -14,6 +14,7 @@ const navItems = [
   { href: "#", icon: "event_note", label: "Semester" },
   { href: "/dashboard/schedules", icon: "assignment_ind", label: "Teaching Assignments" },
   { href: "/attendance", icon: "how_to_reg", label: "Student Attendance" },
+  { href: "/dashboard/piket", icon: "notification_important", label: "Guru Piket (Monitoring)" },
   { href: "#", icon: "person_check", label: "Teacher Attendance" },
   { href: "/reports", icon: "assessment", label: "Reports" },
   { href: "#", icon: "settings", label: "Settings" },
