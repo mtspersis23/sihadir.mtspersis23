@@ -48,6 +48,12 @@ export class TeacherRepository {
     });
   }
 
+  async findByUserId(userId: string) {
+    return prisma.teacher.findUnique({
+      where: { userId },
+    });
+  }
+
   async findUserByEmail(email: string) {
     return prisma.user.findUnique({
       where: { email },
