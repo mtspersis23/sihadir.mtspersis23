@@ -2,8 +2,12 @@ import { prisma } from "@/src/common/lib/prisma";
 import { Gender, Status, Role } from "@prisma/client";
 
 export class TeacherRepository {
-  async findAll() {
+  async findAll(includeDeleted: boolean = false, includePlaceholders: boolean = true) {
     return prisma.teacher.findMany({
+      where: {
+        deletedAt: includeDeleted ? { not: null } : null,
+        ...(includePlaceholders ? {} : { isPlaceholder: false }),
+      },
       include: {
         user: {
           select: {
@@ -48,6 +52,12 @@ export class TeacherRepository {
     });
   }
 
+  async findByCode(code: string) {
+    return prisma.teacher.findUnique({
+      where: { code },
+    });
+  }
+
   async findByUserId(userId: string) {
     return prisma.teacher.findUnique({
       where: { userId },
@@ -60,7 +70,41 @@ export class TeacherRepository {
     });
   }
 
+  async findByEmailIncludeDeleted(email: string) {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: {
+        teacher: true,
+      },
+    });
+    return user?.teacher || null;
+  }
+
+  async restore(id: string, data?: {
+    code: string;
+    nip?: string | null;
+    name: string;
+    gender: Gender;
+    phone: string;
+  }) {
+    return prisma.teacher.update({
+      where: { id },
+      data: {
+        deletedAt: null,
+        status: Status.ACTIVE,
+        ...(data ? {
+          code: data.code,
+          nip: data.nip,
+          name: data.name,
+          gender: data.gender,
+          phone: data.phone,
+        } : {}),
+      },
+    });
+  }
+
   async create(data: {
+    code: string;
     nip?: string | null;
     name: string;
     gender: Gender;
@@ -69,6 +113,7 @@ export class TeacherRepository {
     user?: {
       email: string;
       passwordHash: string;
+      role: Role;
     };
   }) {
     return prisma.$transaction(async (tx) => {
@@ -79,7 +124,7 @@ export class TeacherRepository {
           data: {
             email: data.user.email,
             password: data.user.passwordHash,
-            role: Role.TEACHER,
+            role: data.user.role,
           },
         });
         userId = user.id;
@@ -87,6 +132,7 @@ export class TeacherRepository {
 
       return tx.teacher.create({
         data: {
+          code: data.code,
           nip: data.nip || null,
           name: data.name,
           gender: data.gender,
@@ -105,9 +151,101 @@ export class TeacherRepository {
     });
   }
 
+  async createMany(teachersData: Array<{
+    code: string;
+    nip?: string | null;
+    name: string;
+    gender: Gender;
+    phone: string;
+    status: Status;
+    user?: {
+      email: string;
+      passwordHash: string;
+    };
+  }>) {
+    return prisma.$transaction(async (tx) => {
+      const results = [];
+      for (const data of teachersData) {
+        let userId: string | undefined;
+        let existingTeacherId: string | undefined;
+
+        if (data.user) {
+          const existingUser = await tx.user.findUnique({
+            where: { email: data.user.email },
+            include: { teacher: true },
+          });
+
+          if (existingUser) {
+            userId = existingUser.id;
+            if (existingUser.teacher && existingUser.teacher.deletedAt !== null) {
+              existingTeacherId = existingUser.teacher.id;
+            }
+          } else {
+            const user = await tx.user.create({
+              data: {
+                email: data.user.email,
+                password: data.user.passwordHash,
+                role: Role.TEACHER,
+              },
+            });
+            userId = user.id;
+          }
+        }
+
+        if (existingTeacherId) {
+          const teacher = await tx.teacher.update({
+            where: { id: existingTeacherId },
+            data: {
+              deletedAt: null,
+              status: Status.ACTIVE,
+              code: data.code,
+              nip: data.nip || null,
+              name: data.name,
+              gender: data.gender,
+              phone: data.phone,
+            },
+            include: {
+              user: {
+                select: {
+                  email: true,
+                },
+              },
+            },
+          });
+          results.push(teacher);
+        } else {
+          const teacher = await tx.teacher.create({
+            data: {
+              code: data.code,
+              nip: data.nip || null,
+              name: data.name,
+              gender: data.gender,
+              phone: data.phone,
+              status: data.status,
+              userId: userId || null,
+            },
+            include: {
+              user: {
+                select: {
+                  email: true,
+                },
+              },
+            },
+          });
+          results.push(teacher);
+        }
+      }
+      return results;
+    }, {
+      maxWait: 15000,
+      timeout: 60000, // 60 seconds timeout
+    });
+  }
+
   async update(
     id: string,
     data: {
+      code: string;
       nip?: string | null;
       name: string;
       gender: Gender;
@@ -116,6 +254,7 @@ export class TeacherRepository {
       user?: {
         email: string;
         passwordHash?: string;
+        role?: Role;
       };
     }
   ) {
@@ -134,11 +273,14 @@ export class TeacherRepository {
       if (data.user) {
         if (userId) {
           // Update existing user
-          const updateData: { email: string; password?: string } = {
+          const updateData: { email: string; password?: string; role?: Role } = {
             email: data.user.email,
           };
           if (data.user.passwordHash) {
             updateData.password = data.user.passwordHash;
+          }
+          if (data.user.role) {
+            updateData.role = data.user.role;
           }
           await tx.user.update({
             where: { id: userId },
@@ -153,7 +295,7 @@ export class TeacherRepository {
             data: {
               email: data.user.email,
               password: data.user.passwordHash,
-              role: Role.TEACHER,
+              role: data.user.role || Role.TEACHER,
             },
           });
           userId = user.id;
@@ -164,6 +306,7 @@ export class TeacherRepository {
       return tx.teacher.update({
         where: { id },
         data: {
+          code: data.code,
           nip: data.nip || null,
           name: data.name,
           gender: data.gender,
@@ -183,28 +326,22 @@ export class TeacherRepository {
   }
 
   async delete(id: string) {
-    return prisma.$transaction(async (tx) => {
-      const teacher = await tx.teacher.findUnique({
-        where: { id },
-      });
-
-      if (!teacher) {
-        throw new Error("Guru tidak ditemukan");
-      }
-
-      // Delete teacher first
-      await tx.teacher.delete({
-        where: { id },
-      });
-
-      // If associated user exists, delete user
-      if (teacher.userId) {
-        await tx.user.delete({
-          where: { id: teacher.userId },
-        });
-      }
-
-      return { success: true };
+    const teacher = await prisma.teacher.findUnique({
+      where: { id },
     });
+
+    if (!teacher) {
+      throw new Error("Guru tidak ditemukan");
+    }
+
+    await prisma.teacher.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        status: Status.INACTIVE,
+      },
+    });
+
+    return { success: true };
   }
 }

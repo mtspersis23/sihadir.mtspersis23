@@ -19,8 +19,8 @@ export class UpdateStudentUseCase {
       throw new Error("Siswa tidak ditemukan");
     }
 
-    // 3. Check NIS uniqueness if modified
-    if (data.nis !== student.nis) {
+    // 3. Check NIS uniqueness if modified and provided
+    if (data.nis !== student.nis && data.nis && data.nis.trim() !== "") {
       const existingNis = await this.studentRepository.findByNis(data.nis);
       if (existingNis) {
         throw new Error("NIS sudah terdaftar");
@@ -29,11 +29,19 @@ export class UpdateStudentUseCase {
 
     // 4. Update Student
     return this.studentRepository.update(data.id, {
-      nis: data.nis,
+      nis: data.nis || null,
       name: data.name,
       gender: data.gender,
       status: data.status,
       classId: data.classId,
+      nisn: data.nisn || null,
+      birthPlace: data.birthPlace || null,
+      birthDate: data.birthDate ? new Date(data.birthDate) : null,
+      nik: data.nik || null,
+      phone: data.phone || null,
+      fatherName: data.fatherName || null,
+      motherName: data.motherName || null,
+      parentPhone: data.parentPhone || null,
     });
   }
 }

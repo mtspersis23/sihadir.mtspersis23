@@ -1,23 +1,9 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-}
-
-// ==========================================
-// 1. AUTHENTICATION & ROLE
-// ==========================================
-
-enum Role {
-  ADMIN
-  CURRICULUM
-  TEACHER
-  STAFF
 }
 
 model User {
@@ -27,13 +13,326 @@ model User {
   role      Role
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
-  teacher   Teacher?
   auditLogs AuditLog[]
+  staff     Staff?
+  teacher   Teacher?
 }
 
-// ==========================================
-// 2. MASTER DATA PROFILES
-// ==========================================
+model Teacher {
+  id                 String               @id @default(uuid())
+  userId             String?              @unique
+  nip                String?              @unique
+  code               String?              @unique
+  name               String
+  gender             Gender
+  phone              String
+  status             Status               @default(ACTIVE)
+  isPlaceholder      Boolean              @default(false)
+  deletedAt          DateTime?
+  exchangesRequested AssignmentExchange[] @relation("Requester")
+  exchangesTarget    AssignmentExchange[] @relation("Target")
+  homeroomClass      Class?
+  dailyAssigned      DailyAssignment[]    @relation("AssignedTeacher")
+  dailyOriginal      DailyAssignment[]    @relation("OriginalTeacher")
+  schedules              MasterSchedule[]
+  monitoringLogs         MonitoringLog[]
+  staffProfile           Staff?
+  user                   User?                  @relation(fields: [userId], references: [id])
+  dailyAttendanceRecords DailyTeacherAttendance[] @relation("TeacherDailyAttendance")
+  piketRecords           DailyTeacherAttendance[] @relation("PiketRecorder")
+  dailyStudentRecs       DailyStudentAttendance[] @relation("PiketStudentRecorder")
+  piketSchedules         PiketSchedule[]          @relation("TeacherPiketSchedule")
+}
+
+model Student {
+  id          String              @id @default(uuid())
+  nis         String?             @unique
+  name        String
+  gender      Gender
+  status      Status              @default(ACTIVE)
+  nisn        String?             @unique
+  birthPlace  String?
+  birthDate   DateTime?
+  nik         String?             @unique
+  phone       String?
+  fatherName  String?
+  motherName  String?
+  parentPhone String?
+  enrollments      ClassEnrollment[]
+  attendances      StudentAttendance[]
+  dailyAttendances DailyStudentAttendance[] @relation("StudentDailyAttendance")
+}
+
+model AcademicYear {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  isActive  Boolean    @default(false)
+  classes   Class[]
+  semesters Semester[]
+}
+
+model Semester {
+  id             String           @id @default(uuid())
+  academicYearId String
+  name           String
+  isActive       Boolean          @default(false)
+  schedules      MasterSchedule[]
+  scheduleSets   ScheduleSet[]
+  academicYear   AcademicYear     @relation(fields: [academicYearId], references: [id])
+}
+
+model Class {
+  id                String            @id @default(uuid())
+  name              String
+  grade             Int
+  homeroomTeacherId String?           @unique
+  academicYearId    String
+  academicYear      AcademicYear      @relation(fields: [academicYearId], references: [id])
+  homeroomTeacher   Teacher?          @relation(fields: [homeroomTeacherId], references: [id])
+  enrollments       ClassEnrollment[]
+  dailyAssignments        DailyAssignment[]
+  schedules               MasterSchedule[]
+  dailyStudentAttendances DailyStudentAttendance[]
+}
+
+model ClassEnrollment {
+  id        String  @id @default(uuid())
+  studentId String
+  classId   String
+  class     Class   @relation(fields: [classId], references: [id])
+  student   Student @relation(fields: [studentId], references: [id])
+
+  @@unique([studentId, classId])
+}
+
+model Subject {
+  id               String            @id @default(uuid())
+  code             String            @unique
+  name             String
+  description      String?
+  isNonKbm         Boolean           @default(false)
+  deletedAt        DateTime?
+  dailyAssignments DailyAssignment[]
+  schedules        MasterSchedule[]
+}
+
+model Period {
+  id               String            @id @default(uuid())
+  periodNumber     Int?
+  startTime        String
+  endTime          String
+  scheduleSetId    String
+  isBreak          Boolean           @default(false)
+  dailyAssignments DailyAssignment[]
+  schedules        MasterSchedule[]
+  scheduleSet      ScheduleSet       @relation(fields: [scheduleSetId], references: [id], onDelete: Cascade)
+}
+
+model MasterSchedule {
+  id               String            @id @default(uuid())
+  dayOfWeek        DayOfWeek
+  periodId         String
+  classId          String
+  subjectId        String
+  teacherId        String
+  semesterId       String
+  scheduleSetId    String?
+  examRoomId       String?
+  linkedScheduleId String?
+  linkedSchedule   MasterSchedule?   @relation("LinkedSchedule", fields: [linkedScheduleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  linkedBy         MasterSchedule[]  @relation("LinkedSchedule")
+  dailyAssignments DailyAssignment[]
+  class            Class             @relation(fields: [classId], references: [id])
+  examRoom         ExamRoom?         @relation(fields: [examRoomId], references: [id])
+  period           Period            @relation(fields: [periodId], references: [id])
+  scheduleSet      ScheduleSet?      @relation(fields: [scheduleSetId], references: [id])
+  semester         Semester          @relation(fields: [semesterId], references: [id])
+  subject          Subject           @relation(fields: [subjectId], references: [id])
+  teacher          Teacher           @relation(fields: [teacherId], references: [id])
+}
+
+model DailyAssignment {
+  id                 String               @id @default(uuid())
+  date               DateTime
+  masterScheduleId   String?
+  periodId           String
+  classId            String
+  subjectId          String
+  originalTeacherId  String
+  assignedTeacherId  String
+  assignmentType     AssignmentType       @default(NORMAL)
+  examRoomId         String?
+  exchangesRequested AssignmentExchange[] @relation("RequestAssigned")
+  exchangesTarget    AssignmentExchange[] @relation("TargetAssigned")
+  assignedTeacher    Teacher              @relation("AssignedTeacher", fields: [assignedTeacherId], references: [id])
+  class              Class                @relation(fields: [classId], references: [id])
+  examRoom           ExamRoom?            @relation(fields: [examRoomId], references: [id])
+  masterSchedule     MasterSchedule?      @relation(fields: [masterScheduleId], references: [id])
+  originalTeacher    Teacher              @relation("OriginalTeacher", fields: [originalTeacherId], references: [id])
+  period             Period               @relation(fields: [periodId], references: [id])
+  subject            Subject              @relation(fields: [subjectId], references: [id])
+  monitoringLogs     MonitoringLog[]
+  studentAttendances StudentAttendance[]
+  teacherAttendance  TeacherAttendance?
+  teacherTasks       TeacherTask[]
+}
+
+model TeacherAttendance {
+  id                String           @id @default(uuid())
+  dailyAssignmentId String           @unique
+  checkInTime       DateTime?
+  latitude          Float?
+  longitude         Float?
+  status            AttendanceStatus
+  reason            String?
+  dailyAssignment   DailyAssignment  @relation(fields: [dailyAssignmentId], references: [id])
+}
+
+model DailyTeacherAttendance {
+  id              String           @id @default(uuid())
+  teacherId       String
+  date            DateTime
+  status          AttendanceStatus // PRESENT, LATE, SICK (represented as EXCUSED or we can add SICK to enum if needed, wait, let's look at StudentAttendanceStatus)
+  checkInTime     DateTime?
+  notes           String?
+  piketTeacherId  String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  teacher         Teacher          @relation("TeacherDailyAttendance", fields: [teacherId], references: [id])
+  piketTeacher    Teacher?         @relation("PiketRecorder", fields: [piketTeacherId], references: [id])
+
+  @@unique([teacherId, date])
+}
+
+model StudentAttendance {
+  id                String                  @id @default(uuid())
+  dailyAssignmentId String
+  studentId         String
+  status            StudentAttendanceStatus
+  notes             String?
+  dailyAssignment   DailyAssignment         @relation(fields: [dailyAssignmentId], references: [id])
+  student           Student                 @relation(fields: [studentId], references: [id])
+
+  @@unique([dailyAssignmentId, studentId])
+}
+
+model TeacherTask {
+  id                String          @id @default(uuid())
+  dailyAssignmentId String
+  title             String
+  description       String
+  attachmentUrl     String?
+  notesForPiket     String?
+  dailyAssignment   DailyAssignment @relation(fields: [dailyAssignmentId], references: [id])
+}
+
+model AssignmentExchange {
+  id                    String          @id @default(uuid())
+  requesterTeacherId    String
+  requesterAssignmentId String
+  targetTeacherId       String
+  targetAssignmentId    String
+  status                ExchangeStatus  @default(PENDING)
+  rejectionReason       String?
+  requesterAssignment   DailyAssignment @relation("RequestAssigned", fields: [requesterAssignmentId], references: [id])
+  requesterTeacher      Teacher         @relation("Requester", fields: [requesterTeacherId], references: [id])
+  targetAssignment      DailyAssignment @relation("TargetAssigned", fields: [targetAssignmentId], references: [id])
+  targetTeacher         Teacher         @relation("Target", fields: [targetTeacherId], references: [id])
+}
+
+model MonitoringLog {
+  id                String          @id @default(uuid())
+  dailyAssignmentId String
+  piketTeacherId    String
+  notes             String?
+  isCompleted       Boolean         @default(false)
+  dailyAssignment   DailyAssignment @relation(fields: [dailyAssignmentId], references: [id])
+  piketTeacher      Teacher         @relation(fields: [piketTeacherId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  tableName String
+  recordId  String
+  oldData   Json?
+  newData   Json?
+  timestamp DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model AcademicEvent {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  eventType   EventType
+  isKbmActive Boolean   @default(false)
+  targetGrade Int?
+  color       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Staff {
+  id        String   @id @default(uuid())
+  userId    String?  @unique
+  teacherId String?  @unique
+  nip       String?  @unique
+  name      String
+  gender    Gender
+  phone     String
+  roleName  String
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model SchoolSettings {
+  id            String   @id @default("default")
+  schoolName    String   @default("MTs Persis 23 Cirengit")
+  principalName String?
+  address       String?
+  latitude      Float?
+  longitude     Float?
+  gpsRadius     Int      @default(50)
+  updatedAt     DateTime @updatedAt
+}
+
+model ScheduleSet {
+  id         String           @id @default(uuid())
+  name       String
+  type       ScheduleSetType  @default(REGULAR)
+  isActive   Boolean          @default(false)
+  semesterId String
+  createdAt  DateTime         @default(now())
+  schedules      MasterSchedule[]
+  periods        Period[]
+  piketSchedules PiketSchedule[]
+  semester       Semester         @relation(fields: [semesterId], references: [id])
+}
+
+model ExamRoom {
+  id               String            @id @default(uuid())
+  name             String
+  capacity         Int?
+  description      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  dailyAssignments DailyAssignment[]
+  schedules        MasterSchedule[]
+}
+
+enum Role {
+  ADMIN
+  CURRICULUM
+  TEACHER
+  STAFF
+}
 
 enum Gender {
   MALE
@@ -45,98 +344,12 @@ enum Status {
   INACTIVE
 }
 
-model Teacher {
-  id                 String               @id @default(uuid())
-  userId             String?              @unique
-  user               User?                @relation(fields: [userId], references: [id])
-  nip                String?              @unique
-  name               String
-  gender             Gender
-  phone              String
-  status             Status               @default(ACTIVE)
-  homeroomClass      Class?
-  schedules          MasterSchedule[]
-  dailyOriginal      DailyAssignment[]    @relation("OriginalTeacher")
-  dailyAssigned      DailyAssignment[]    @relation("AssignedTeacher")
-  exchangesRequested AssignmentExchange[] @relation("Requester")
-  exchangesTarget    AssignmentExchange[] @relation("Target")
-  monitoringLogs     MonitoringLog[]
-}
-
-model Student {
-  id          String            @id @default(uuid())
-  nis         String            @unique
-  name        String
-  gender      Gender
-  status      Status            @default(ACTIVE)
-  enrollments ClassEnrollment[]
-  attendances StudentAttendance[]
-}
-
-// ==========================================
-// 3. ACADEMIC STRUCTURE
-// ==========================================
-
-model AcademicYear {
-  id        String     @id @default(uuid())
-  name      String     @unique // e.g., "2023/2024"
-  isActive  Boolean    @default(false)
-  semesters Semester[]
-  classes   Class[]
-}
-
-model Semester {
-  id             String           @id @default(uuid())
-  academicYearId String
-  academicYear   AcademicYear     @relation(fields: [academicYearId], references: [id])
-  name           String           // e.g., "Ganjil" or "Genap"
-  isActive       Boolean          @default(false)
-  schedules      MasterSchedule[]
-}
-
-model Class {
-  id                String            @id @default(uuid())
-  name              String            // e.g., "VII-A"
-  grade             Int               // e.g., 7, 8, 9
-  homeroomTeacherId String?           @unique
-  homeroomTeacher   Teacher?          @relation(fields: [homeroomTeacherId], references: [id])
-  academicYearId    String
-  academicYear      AcademicYear      @relation(fields: [academicYearId], references: [id])
-  enrollments       ClassEnrollment[]
-  schedules         MasterSchedule[]
-  dailyAssignments  DailyAssignment[]
-}
-
-model ClassEnrollment {
+model SystemSetting {
   id        String   @id @default(uuid())
-  studentId String
-  student   Student  @relation(fields: [studentId], references: [id])
-  classId   String
-  class     Class    @relation(fields: [classId], references: [id])
-
-  @@unique([studentId, classId])
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
 }
-
-model Subject {
-  id               String            @id @default(uuid())
-  code             String            @unique // e.g., "MTK"
-  name             String            // e.g., "Matematika"
-  schedules        MasterSchedule[]
-  dailyAssignments DailyAssignment[]
-}
-
-model Period {
-  id               String            @id @default(uuid())
-  periodNumber     Int               // e.g., 1, 2, 3
-  startTime        String            // e.g., "07:00"
-  endTime          String            // e.g., "07:45"
-  schedules        MasterSchedule[]
-  dailyAssignments DailyAssignment[]
-}
-
-// ==========================================
-// 4. SCHEDULING & DAILY ASSIGNMENT
-// ==========================================
 
 enum DayOfWeek {
   MONDAY
@@ -147,22 +360,6 @@ enum DayOfWeek {
   SATURDAY
 }
 
-model MasterSchedule {
-  id               String            @id @default(uuid())
-  dayOfWeek        DayOfWeek
-  periodId         String
-  period           Period            @relation(fields: [periodId], references: [id])
-  classId          String
-  class            Class             @relation(fields: [classId], references: [id])
-  subjectId        String
-  subject          Subject           @relation(fields: [subjectId], references: [id])
-  teacherId        String
-  teacher          Teacher           @relation(fields: [teacherId], references: [id])
-  semesterId       String
-  semester         Semester          @relation(fields: [semesterId], references: [id])
-  dailyAssignments DailyAssignment[]
-}
-
 enum AssignmentType {
   NORMAL
   ROLLING
@@ -170,50 +367,12 @@ enum AssignmentType {
   NONE
 }
 
-model DailyAssignment {
-  id                String               @id @default(uuid())
-  date              DateTime
-  masterScheduleId  String?
-  masterSchedule    MasterSchedule?      @relation(fields: [masterScheduleId], references: [id])
-  periodId          String
-  period            Period               @relation(fields: [periodId], references: [id])
-  classId           String
-  class             Class                @relation(fields: [classId], references: [id])
-  subjectId         String
-  subject           Subject              @relation(fields: [subjectId], references: [id])
-  originalTeacherId String
-  originalTeacher   Teacher              @relation("OriginalTeacher", fields: [originalTeacherId], references: [id])
-  assignedTeacherId String
-  assignedTeacher   Teacher              @relation("AssignedTeacher", fields: [assignedTeacherId], references: [id])
-  assignmentType    AssignmentType       @default(NORMAL)
-  teacherAttendance TeacherAttendance?
-  studentAttendances StudentAttendance[]
-  teacherTasks      TeacherTask[]
-  exchangesRequested AssignmentExchange[] @relation("RequestAssigned")
-  exchangesTarget    AssignmentExchange[] @relation("TargetAssigned")
-  monitoringLogs     MonitoringLog[]
-}
-
-// ==========================================
-// 5. ATTENDANCE & TEACHER TASKS
-// ==========================================
-
 enum AttendanceStatus {
   PRESENT
   LATE
   ABSENT
   EXCUSED
-}
-
-model TeacherAttendance {
-  id                String           @id @default(uuid())
-  dailyAssignmentId String           @unique
-  dailyAssignment   DailyAssignment  @relation(fields: [dailyAssignmentId], references: [id])
-  checkInTime       DateTime?
-  latitude          Float?
-  longitude         Float?
-  status            AttendanceStatus
-  reason            String?
+  SICK
 }
 
 enum StudentAttendanceStatus {
@@ -224,32 +383,6 @@ enum StudentAttendanceStatus {
   ABSENT
 }
 
-model StudentAttendance {
-  id                String                  @id @default(uuid())
-  dailyAssignmentId String
-  dailyAssignment   DailyAssignment         @relation(fields: [dailyAssignmentId], references: [id])
-  studentId         String
-  student           Student                 @relation(fields: [studentId], references: [id])
-  status            StudentAttendanceStatus
-  notes             String?
-
-  @@unique([dailyAssignmentId, studentId])
-}
-
-model TeacherTask {
-  id                String          @id @default(uuid())
-  dailyAssignmentId String
-  dailyAssignment   DailyAssignment @relation(fields: [dailyAssignmentId], references: [id])
-  title             String
-  description       String
-  attachmentUrl     String?
-  notesForPiket     String?
-}
-
-// ==========================================
-// 6. OPERATIONAL EXCHANGES & LOGGING
-// ==========================================
-
 enum ExchangeStatus {
   PENDING
   ACCEPTED_BY_TARGET
@@ -257,38 +390,47 @@ enum ExchangeStatus {
   REJECTED
 }
 
-model AssignmentExchange {
-  id                    String          @id @default(uuid())
-  requesterTeacherId    String
-  requesterTeacher      Teacher         @relation("Requester", fields: [requesterTeacherId], references: [id])
-  requesterAssignmentId String
-  requesterAssignment   DailyAssignment @relation("RequestAssigned", fields: [requesterAssignmentId], references: [id])
-  targetTeacherId       String
-  targetTeacher         Teacher         @relation("Target", fields: [targetTeacherId], references: [id])
-  targetAssignmentId    String
-  targetAssignment      DailyAssignment @relation("TargetAssigned", fields: [targetAssignmentId], references: [id])
-  status                ExchangeStatus  @default(PENDING)
-  rejectionReason       String?
+enum EventType {
+  HOLIDAY
+  NON_KBM
+  EXAM
+  OTHER
 }
 
-model MonitoringLog {
-  id                String          @id @default(uuid())
-  dailyAssignmentId String
-  dailyAssignment   DailyAssignment @relation(fields: [dailyAssignmentId], references: [id])
-  piketTeacherId    String
-  piketTeacher      Teacher         @relation(fields: [piketTeacherId], references: [id])
-  notes             String?
-  isCompleted       Boolean         @default(false)
+enum ScheduleSetType {
+  REGULAR
+  EXAM
 }
 
-model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  action    String
-  tableName String
-  recordId  String
-  oldData   Json?
-  newData   Json?
-  timestamp DateTime @default(now())
+model DailyStudentAttendance {
+  id             String                  @id @default(uuid())
+  studentId      String
+  classId        String
+  date           DateTime
+  status         StudentAttendanceStatus
+  notes          String?
+  recordedById   String?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  student        Student                 @relation("StudentDailyAttendance", fields: [studentId], references: [id])
+  class          Class                   @relation(fields: [classId], references: [id])
+  recordedBy     Teacher?                @relation("PiketStudentRecorder", fields: [recordedById], references: [id])
+
+  @@unique([studentId, date])
 }
+
+model PiketSchedule {
+  id            String      @id @default(uuid())
+  dayOfWeek     DayOfWeek
+  teacherId     String
+  scheduleSetId String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  teacher       Teacher     @relation("TeacherPiketSchedule", fields: [teacherId], references: [id])
+  scheduleSet   ScheduleSet @relation(fields: [scheduleSetId], references: [id], onDelete: Cascade)
+
+  @@unique([dayOfWeek, scheduleSetId])
+}
+

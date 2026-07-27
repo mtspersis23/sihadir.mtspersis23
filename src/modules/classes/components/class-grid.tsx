@@ -8,9 +8,10 @@ interface ClassGridProps {
   classes: ClassWithDetails[];
   onEdit: (cls: ClassWithDetails) => void;
   onDelete: (id: string) => void;
+  isReadOnly?: boolean;
 }
 
-export function ClassGrid({ classes, onEdit, onDelete }: ClassGridProps) {
+export function ClassGrid({ classes, onEdit, onDelete, isReadOnly = false }: ClassGridProps) {
   if (classes.length === 0) {
     return (
       <div className="py-12 text-center text-on-surface-variant bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm">
@@ -43,30 +44,32 @@ export function ClassGrid({ classes, onEdit, onDelete }: ClassGridProps) {
                   </span>
                 </div>
               </div>
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button
-                  onClick={() => onEdit(cls)}
-                  className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
-                  title="Edit Kelas"
-                >
-                  <span className="material-symbols-outlined text-[18px]">edit</span>
-                </button>
-                <button
-                  onClick={() => {
-                    if (
-                      confirm(
-                        `Apakah Anda yakin ingin menghapus kelas ${cls.name}? Menghapus kelas akan menghapus semua pendaftaran siswa di kelas ini.`
-                      )
-                    ) {
-                      onDelete(cls.id);
-                    }
-                  }}
-                  className="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container rounded-md transition-colors cursor-pointer"
-                  title="Hapus Kelas"
-                >
-                  <span className="material-symbols-outlined text-[18px]">delete</span>
-                </button>
-              </div>
+              {!isReadOnly && (
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => onEdit(cls)}
+                    className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-high rounded-md transition-colors cursor-pointer"
+                    title="Edit Kelas"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          `Apakah Anda yakin ingin menghapus kelas ${cls.name}? Menghapus kelas akan menghapus semua pendaftaran siswa di kelas ini.`
+                        )
+                      ) {
+                        onDelete(cls.id);
+                      }
+                    }}
+                    className="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container rounded-md transition-colors cursor-pointer"
+                    title="Hapus Kelas"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="space-y-3 flex-1 mb-6">

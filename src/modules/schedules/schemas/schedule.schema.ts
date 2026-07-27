@@ -9,6 +9,9 @@ export const CreateScheduleSchema = z.object({
   classId: z.string().uuid({ message: "Kelas tidak valid" }),
   subjectId: z.string().uuid({ message: "Mata Pelajaran tidak valid" }),
   teacherId: z.string().uuid({ message: "Guru Pengampu tidak valid" }),
+  scheduleSetId: z.string().uuid({ message: "Set Jadwal wajib dipilih" }),
+  examRoomId: z.string().uuid({ message: "Ruang Ujian tidak valid" }).nullable().optional(),
+  linkedScheduleId: z.string().uuid({ message: "Jadwal Terhubung tidak valid" }).nullable().optional(),
 });
 
 export const UpdateScheduleSchema = CreateScheduleSchema;

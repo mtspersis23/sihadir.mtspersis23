@@ -21,6 +21,7 @@ interface StudentAttendanceTableProps {
   students: Student[];
   initialAttendances: InitialAttendance[];
   onSaveSuccess?: () => void;
+  readOnly?: boolean;
 }
 
 const statusOptions: { value: StudentAttendanceStatus; label: string; icon: string; activeClass: string; inactiveClass: string }[] = [
@@ -59,6 +60,7 @@ export function StudentAttendanceTable({
   students,
   initialAttendances,
   onSaveSuccess,
+  readOnly = false,
 }: StudentAttendanceTableProps) {
   // Map of studentId -> attendance record
   const [attendanceMap, setAttendanceMap] = useState<
@@ -182,13 +184,15 @@ export function StudentAttendanceTable({
           <h3 className="text-title-medium font-bold text-on-surface">Daftar Kehadiran Siswa</h3>
           <p className="text-body-sm text-on-surface-variant">{students.length} Siswa terdaftar</p>
         </div>
-        <button
-          type="button"
-          onClick={handleMarkAllPresent}
-          className="text-label-sm font-bold text-primary hover:bg-primary/5 px-3 py-1.5 border border-primary/20 rounded-lg cursor-pointer transition-colors"
-        >
-          Semua Hadir
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={handleMarkAllPresent}
+            className="text-label-sm font-bold text-primary hover:bg-primary/5 px-3 py-1.5 border border-primary/20 rounded-lg cursor-pointer transition-colors"
+          >
+            Semua Hadir
+          </button>
+        )}
       </div>
 
       {/* Table container */}
@@ -231,10 +235,11 @@ export function StudentAttendanceTable({
                               <button
                                 key={opt.value}
                                 type="button"
+                                disabled={readOnly}
                                 onClick={() => handleStatusChange(student.id, opt.value)}
-                                className={`h-9 px-3.5 rounded-lg flex items-center gap-1.5 text-label-sm font-semibold transition-all cursor-pointer ${
+                                className={`h-9 px-3.5 rounded-lg flex items-center gap-1.5 text-label-sm font-semibold transition-all ${
                                   isSelected ? opt.activeClass : opt.inactiveClass
-                                }`}
+                                } ${readOnly ? "opacity-90 cursor-default" : "cursor-pointer"}`}
                               >
                                 <span className="material-symbols-outlined text-[18px]">
                                   {opt.icon}
@@ -248,10 +253,13 @@ export function StudentAttendanceTable({
                       <td className="px-6 py-4">
                         <input
                           type="text"
+                          disabled={readOnly}
                           value={current.notes}
                           onChange={(e) => handleNotesChange(student.id, e.target.value)}
-                          placeholder="e.g. Terlambat 10m, Sakit Flu"
-                          className="w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                          placeholder={readOnly ? "-" : "e.g. Terlambat 10m, Sakit Flu"}
+                          className={`w-full px-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all ${
+                            readOnly ? "opacity-75 cursor-default bg-surface-container-low" : ""
+                          }`}
                         />
                       </td>
                     </tr>
@@ -263,27 +271,37 @@ export function StudentAttendanceTable({
         )}
       </div>
 
-      {/* Save Button */}
-      <div className="flex justify-end gap-3 pt-2 pb-6">
-        <button
-          type="button"
-          disabled={saving || students.length === 0}
-          onClick={handleSaveSubmit}
-          className="px-6 py-2.5 bg-primary text-on-primary rounded-lg text-label-md font-bold hover:bg-surface-tint active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-        >
-          {saving ? (
-            <>
-              <span className="animate-spin inline-block w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full"></span>
-              Menyimpan...
-            </>
-          ) : (
-            <>
-              <span className="material-symbols-outlined text-[20px]">save</span>
-              Simpan Absensi Siswa
-            </>
-          )}
-        </button>
-      </div>
+      {/* Save / Update Button */}
+      {!readOnly && (
+        <div className="flex justify-end gap-3 pt-2 pb-6">
+          <button
+            type="button"
+            disabled={saving || students.length === 0}
+            onClick={handleSaveSubmit}
+            className={`px-6 py-2.5 rounded-lg text-label-md font-bold active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${
+              initialAttendances.length > 0
+                ? "bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+                : "bg-primary text-on-primary hover:bg-surface-tint"
+            }`}
+          >
+            {saving ? (
+              <>
+                <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
+                <span>{initialAttendances.length > 0 ? "Memperbarui..." : "Menyimpan..."}</span>
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[20px]">
+                  {initialAttendances.length > 0 ? "edit_note" : "save"}
+                </span>
+                <span>
+                  {initialAttendances.length > 0 ? "Update Absensi Siswa" : "Simpan Absensi Siswa"}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

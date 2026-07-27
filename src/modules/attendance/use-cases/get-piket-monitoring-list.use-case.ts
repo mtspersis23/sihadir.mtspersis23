@@ -1,10 +1,22 @@
 import { PiketRepository } from "../repositories/piket.repository";
+import { GenerateDailyAssignmentsUseCase } from "@/src/modules/schedules/use-cases/generate-daily-assignments.use-case";
 
 export class GetPiketMonitoringListUseCase {
-  constructor(private piketRepo = new PiketRepository()) {}
+  constructor(
+    private piketRepo = new PiketRepository(),
+    private generateUseCase = new GenerateDailyAssignmentsUseCase()
+  ) {}
 
   async execute(date?: Date) {
     const targetDate = date || new Date();
+
+    // Auto-generate daily assignments on-demand
+    try {
+      await this.generateUseCase.execute(targetDate);
+    } catch (e) {
+      console.error("Auto-generator failed in Piket:", e);
+    }
+
     const allAssignments = await this.piketRepo.findDailyAssignmentsForDate(targetDate);
 
     const now = new Date();
@@ -47,6 +59,9 @@ export class GetPiketMonitoringListUseCase {
       }
     }
 
-    return needingPiket;
+    return {
+      needingPiket,
+      allAssignments,
+    };
   }
 }

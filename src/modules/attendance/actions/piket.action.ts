@@ -88,3 +88,70 @@ export async function saveMonitoringLogAction(params: {
     };
   }
 }
+
+import { prisma } from "@/src/common/lib/prisma";
+
+export async function checkPiketCheckedInAction() {
+  try {
+    const sessionRes = await getCurrentSessionAction();
+    if (!sessionRes.success || !sessionRes.data) {
+      return {
+        success: false,
+        error: "Sesi tidak valid atau telah berakhir.",
+      };
+    }
+
+    const { user, teacher } = sessionRes.data;
+    
+    // Exempt ADMIN and CURRICULUM roles from the gate checks
+    const isExempt = user.role === "ADMIN" || user.role === "CURRICULUM";
+    if (isExempt) {
+      return {
+        success: true,
+        checkedIn: true,
+        isExempt: true,
+      };
+    }
+
+    const teacherId = teacher?.id;
+    if (!teacherId) {
+      return {
+        success: true,
+        checkedIn: false,
+        isExempt: false,
+        error: "Akun Anda tidak memiliki profil Guru/Staf yang terhubung.",
+      };
+    }
+
+    const today = new Date();
+    const startOfDay = new Date(today);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(today);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const attendance = await prisma.dailyTeacherAttendance.findFirst({
+      where: {
+        teacherId,
+        date: {
+          gte: startOfDay,
+          lte: endOfDay,
+        },
+      },
+    });
+
+    const isCheckedIn = attendance
+      ? attendance.status === "PRESENT" || attendance.status === "LATE"
+      : false;
+
+    return {
+      success: true,
+      checkedIn: isCheckedIn,
+      isExempt: false,
+    };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Gagal memverifikasi status kehadiran piket.",
+    };
+  }
+}

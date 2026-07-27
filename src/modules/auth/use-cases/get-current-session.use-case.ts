@@ -17,10 +17,15 @@ export class GetCurrentSessionUseCase {
       const secretKey = new TextEncoder().encode(JWT_SECRET);
       const { payload } = await jwtVerify(token, secretKey);
       
-      const sessionUser = payload as { id: string; email: string; role: string };
+      const payloadData = payload as { userId: string; email: string; role: string };
+      const sessionUser = {
+        id: payloadData.userId,
+        email: payloadData.email,
+        role: payloadData.role,
+      };
       
       let teacherProfile = null;
-      if (sessionUser.role === "TEACHER") {
+      if (sessionUser.id) {
         teacherProfile = await this.teacherRepo.findByUserId(sessionUser.id);
       }
 

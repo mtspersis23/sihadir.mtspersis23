@@ -1,9 +1,13 @@
 import { PiketRepository } from "../repositories/piket.repository";
+import { AttendanceRepository } from "../repositories/attendance.repository";
 import { TeacherAbsenceInput, TeacherAbsenceSchema } from "../schemas/piket.schema";
 import { AttendanceStatus } from "@prisma/client";
 
 export class SubmitTeacherAbsenceUseCase {
-  constructor(private piketRepo = new PiketRepository()) {}
+  constructor(
+    private piketRepo = new PiketRepository(),
+    private attendanceRepo = new AttendanceRepository()
+  ) {}
 
   async execute(input: TeacherAbsenceInput) {
     const validated = TeacherAbsenceSchema.parse(input);
@@ -14,6 +18,18 @@ export class SubmitTeacherAbsenceUseCase {
       AttendanceStatus.EXCUSED,
       validated.reason
     );
+
+    // 1.5 Propagate absence to linked daily assignments (kelas gabung)
+    const linkedAssignments = await this.attendanceRepo.findLinkedDailyAssignments(
+      validated.dailyAssignmentId
+    );
+    for (const linkedAssignment of linkedAssignments) {
+      await this.piketRepo.updateAssignmentTeacherStatus(
+        linkedAssignment.id,
+        AttendanceStatus.EXCUSED,
+        validated.reason
+      );
+    }
 
     // 2. Create the TeacherTask record
     return this.piketRepo.createTeacherTask({

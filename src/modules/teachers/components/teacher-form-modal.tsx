@@ -5,6 +5,7 @@ import { CreateTeacherInput, UpdateTeacherInput } from "../schemas/teacher.schem
 
 export interface TeacherWithUser {
   id: string;
+  code?: string | null;
   nip?: string | null;
   name: string;
   gender: "MALE" | "FEMALE";
@@ -12,6 +13,7 @@ export interface TeacherWithUser {
   status: "ACTIVE" | "INACTIVE";
   user?: {
     email: string;
+    role?: string;
   } | null;
 }
 
@@ -23,6 +25,7 @@ interface TeacherFormModalProps {
 }
 
 export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: TeacherFormModalProps) {
+  const [code, setCode] = useState(initialData?.code || "");
   const [nip, setNip] = useState(initialData?.nip || "");
   const [name, setName] = useState(initialData?.name || "");
   const [gender, setGender] = useState<"MALE" | "FEMALE">(initialData?.gender || "MALE");
@@ -30,6 +33,9 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
   const [status, setStatus] = useState<"ACTIVE" | "INACTIVE">(initialData?.status || "ACTIVE");
   const [email, setEmail] = useState(initialData?.user?.email || "");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"ADMIN" | "CURRICULUM" | "TEACHER" | "STAFF">(
+    (initialData?.user?.role as any) || "TEACHER"
+  );
   const [createAccount, setCreateAccount] = useState(!!initialData?.user?.email);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -42,6 +48,7 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
     setError("");
 
     const basePayload = {
+      code,
       nip: nip || null,
       name,
       gender,
@@ -49,6 +56,7 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
       status,
       email: createAccount ? email : null,
       password: createAccount && password ? password : null,
+      role: createAccount ? role : null,
     };
 
     const payload = initialData
@@ -94,18 +102,34 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
             </div>
           )}
 
-          <div>
-            <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="nip">
-              NIP (Nomor Induk Pegawai)
-            </label>
-            <input
-              id="nip"
-              type="text"
-              value={nip}
-              onChange={(e) => setNip(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-              placeholder="Masukkan NIP (Opsional)"
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="code">
+                Kode Guru *
+              </label>
+              <input
+                id="code"
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all uppercase"
+                placeholder="Contoh: 15, AG"
+              />
+            </div>
+            <div>
+              <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="nip">
+                NIP (Nomor Induk Pegawai)
+              </label>
+              <input
+                id="nip"
+                type="text"
+                value={nip}
+                onChange={(e) => setNip(e.target.value)}
+                className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                placeholder="NIP (Opsional)"
+              />
+            </div>
           </div>
 
           <div>
@@ -130,6 +154,7 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
               </label>
               <select
                 id="gender"
+                required
                 value={gender}
                 onChange={(e) => setGender(e.target.value as "MALE" | "FEMALE")}
                 className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
@@ -138,13 +163,13 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
                 <option value="FEMALE">Perempuan</option>
               </select>
             </div>
-
             <div>
               <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="status">
-                Status *
+                Status Keaktifan *
               </label>
               <select
                 id="status"
+                required
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "ACTIVE" | "INACTIVE")}
                 className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
@@ -214,6 +239,24 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
                   placeholder={initialData ? "Minimal 6 karakter jika diubah" : "Minimal 6 karakter"}
                 />
               </div>
+
+              <div>
+                <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="role">
+                  Peran Sistem (Role) *
+                </label>
+                <select
+                  id="role"
+                  required={createAccount}
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as any)}
+                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+                >
+                  <option value="TEACHER">Guru (TEACHER)</option>
+                  <option value="CURRICULUM">Kurikulum (CURRICULUM)</option>
+                  <option value="ADMIN">Administrator (ADMIN)</option>
+                  <option value="STAFF">Staf (STAFF)</option>
+                </select>
+              </div>
             </div>
           )}
 
@@ -229,17 +272,10 @@ export function TeacherFormModal({ isOpen, onClose, onSubmit, initialData }: Tea
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-primary text-on-primary rounded-lg text-label-md font-bold hover:bg-primary-container transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
               disabled={loading}
+              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-bold hover:bg-primary/95 transition-colors cursor-pointer disabled:opacity-50"
             >
-              {loading ? (
-                <>
-                  <span className="animate-spin inline-block w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full"></span>
-                  Menyimpan...
-                </>
-              ) : (
-                "Simpan"
-              )}
+              {loading ? "Menyimpan..." : initialData ? "Simpan Perubahan" : "Tambah Guru"}
             </button>
           </div>
         </form>

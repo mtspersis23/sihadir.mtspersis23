@@ -135,6 +135,53 @@ export class AttendanceRepository {
   }
 
   /**
+   * Find all linked DailyAssignments for a combined class group (kelas gabung).
+   * Returns all other daily assignments that share the same combined group on the same date.
+   */
+  async findLinkedDailyAssignments(dailyAssignmentId: string) {
+    const assignment = await prisma.dailyAssignment.findUnique({
+      where: { id: dailyAssignmentId },
+      include: {
+        masterSchedule: true,
+      },
+    });
+
+    if (!assignment?.masterSchedule) return [];
+
+    // The group is defined by the parent schedule ID
+    const parentId = assignment.masterSchedule.linkedScheduleId ?? assignment.masterSchedule.id;
+
+    // Find all master schedule IDs in this group
+    const groupSchedules = await prisma.masterSchedule.findMany({
+      where: {
+        OR: [
+          { id: parentId },
+          { linkedScheduleId: parentId }
+        ]
+      },
+      select: { id: true }
+    });
+
+    const scheduleIds = groupSchedules.map(s => s.id).filter(id => id !== assignment.masterScheduleId);
+    if (scheduleIds.length === 0) return [];
+
+    const startOfDay = new Date(assignment.date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(assignment.date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    return prisma.dailyAssignment.findMany({
+      where: {
+        masterScheduleId: { in: scheduleIds },
+        date: { gte: startOfDay, lte: endOfDay },
+      },
+      include: {
+        teacherAttendance: true,
+      },
+    });
+  }
+
+  /**
    * Save or update student attendances for a daily assignment session.
    */
   async saveStudentAttendances(

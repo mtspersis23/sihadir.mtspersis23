@@ -20,6 +20,14 @@ export class UpdateTeacherUseCase {
       throw new Error("Guru tidak ditemukan");
     }
 
+    // 2.5. Check Code uniqueness if modified
+    if (data.code !== teacher.code) {
+      const existingCode = await this.teacherRepository.findByCode(data.code);
+      if (existingCode) {
+        throw new Error("Kode Guru sudah terdaftar");
+      }
+    }
+
     // 3. Check NIP uniqueness if modified
     if (data.nip && data.nip !== teacher.nip) {
       const existingNip = await this.teacherRepository.findByNip(data.nip);
@@ -47,11 +55,13 @@ export class UpdateTeacherUseCase {
       userData = {
         email: data.email,
         passwordHash,
+        role: data.role,
       };
     }
 
     // 5. Update Teacher
     return this.teacherRepository.update(data.id, {
+      code: data.code,
       nip: data.nip,
       name: data.name,
       gender: data.gender,

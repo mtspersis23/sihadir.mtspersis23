@@ -7,9 +7,13 @@ interface TeacherTableProps {
   teachers: TeacherWithUser[];
   onEdit: (teacher: TeacherWithUser) => void;
   onDelete: (id: string) => void;
+  onHardDelete?: (id: string) => void;
+  isArchivedMode?: boolean;
+  onRestore?: (id: string) => void;
+  isReadOnly?: boolean;
 }
 
-export function TeacherTable({ teachers, onEdit, onDelete }: TeacherTableProps) {
+export function TeacherTable({ teachers, onEdit, onDelete, onHardDelete, isArchivedMode = false, onRestore, isReadOnly = false }: TeacherTableProps) {
   const [search, setSearch] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -99,12 +103,13 @@ export function TeacherTable({ teachers, onEdit, onDelete }: TeacherTableProps) 
           <thead>
             <tr className="border-b border-surface-variant bg-surface-container-low text-label-sm font-bold text-on-surface-variant uppercase tracking-wider">
               <th className="py-4 px-6">Guru</th>
+              <th className="py-4 px-6">Kode</th>
               <th className="py-4 px-6">NIP</th>
               <th className="py-4 px-6">Kontak</th>
               <th className="py-4 px-6">Email Login</th>
               <th className="py-4 px-6">Wali Kelas</th>
               <th className="py-4 px-6">Status</th>
-              <th className="py-4 px-6 text-right">Aksi</th>
+              {!isReadOnly && <th className="py-4 px-6 text-right">Aksi</th>}
             </tr>
           </thead>
           <tbody className="text-body-sm text-on-surface divide-y divide-surface-variant">
@@ -125,6 +130,15 @@ export function TeacherTable({ teachers, onEdit, onDelete }: TeacherTableProps) 
                         {teacher.gender === "MALE" ? "Laki-laki" : "Perempuan"}
                       </p>
                     </div>
+                  </td>
+                  <td className="py-3 px-6 text-on-surface-variant font-bold">
+                    {teacher.code ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-primary-container/20 text-primary text-xs font-bold">
+                        {teacher.code}
+                      </span>
+                    ) : (
+                      <span className="text-outline text-xs">-</span>
+                    )}
                   </td>
                   <td className="py-3 px-6 text-on-surface-variant font-medium">
                     {teacher.nip || <span className="text-outline text-xs">-</span>}
@@ -155,33 +169,64 @@ export function TeacherTable({ teachers, onEdit, onDelete }: TeacherTableProps) 
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-6 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => onEdit(teacher)}
-                        className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors cursor-pointer"
-                        title="Edit Guru"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">edit</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Apakah Anda yakin ingin menghapus data guru ${teacher.name}?`)) {
-                            onDelete(teacher.id);
-                          }
-                        }}
-                        className="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/20 rounded-lg transition-colors cursor-pointer"
-                        title="Hapus Guru"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">delete</span>
-                      </button>
-                    </div>
-                  </td>
+                  {!isReadOnly && (
+                    <td className="py-3 px-6 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {isArchivedMode ? (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => onRestore && onRestore(teacher.id)}
+                              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 border border-emerald-300 hover:border-emerald-600 text-emerald-700 hover:text-white rounded-lg transition-all cursor-pointer shadow-sm text-xs font-bold"
+                              title="Restore Guru"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">settings_backup_restore</span>
+                              Pulihkan
+                            </button>
+                            {onHardDelete && (
+                              <button
+                                onClick={() => {
+                                  if (confirm(`PERINGATAN KRITIS: Apakah Anda yakin ingin menghapus PERMANEN guru ${teacher.name}? Semua riwayat absen & jadwal asisten guru ini akan dialihkan ke placeholder sistem terhapus.`)) {
+                                    onHardDelete(teacher.id);
+                                  }
+                                }}
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-600 border border-rose-300 hover:border-rose-600 text-rose-700 hover:text-white rounded-lg transition-all cursor-pointer shadow-sm text-xs font-bold"
+                                title="Hapus Permanen Guru"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">delete_forever</span>
+                                Hapus Permanen
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => onEdit(teacher)}
+                              className="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors cursor-pointer"
+                              title="Edit Guru"
+                            >
+                              <span className="material-symbols-outlined text-[20px]">edit</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (confirm(`Apakah Anda yakin ingin menghapus data guru ${teacher.name}?`)) {
+                                  onDelete(teacher.id);
+                                }
+                              }}
+                              className="p-1.5 text-on-surface-variant hover:text-error hover:bg-error-container/20 rounded-lg transition-colors cursor-pointer"
+                              title="Hapus Guru"
+                            >
+                              <span className="material-symbols-outlined text-[20px]">delete</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-on-surface-variant">
+                <td colSpan={isReadOnly ? 7 : 8} className="py-8 text-center text-on-surface-variant">
                   Tidak ada data guru ditemukan
                 </td>
               </tr>

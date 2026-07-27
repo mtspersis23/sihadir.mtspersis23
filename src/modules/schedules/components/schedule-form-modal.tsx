@@ -13,12 +13,15 @@ export interface SimpleTeacher {
   id: string;
   name: string;
   status: string;
+  code?: string | null;
 }
 
 export interface SimpleSubject {
   id: string;
   code: string;
   name: string;
+  isNonKbm?: boolean;
+  description?: string | null;
 }
 
 export interface SimplePeriod {
@@ -26,6 +29,19 @@ export interface SimplePeriod {
   periodNumber: number;
   startTime: string;
   endTime: string;
+  isBreak?: boolean;
+}
+
+export interface SimpleScheduleSet {
+  id: string;
+  name: string;
+  type: string;
+  isActive: boolean;
+}
+
+export interface SimpleExamRoom {
+  id: string;
+  name: string;
 }
 
 export interface ScheduleWithDetails {
@@ -35,6 +51,10 @@ export interface ScheduleWithDetails {
   classId: string;
   subjectId: string;
   teacherId: string;
+  scheduleSetId?: string | null;
+  examRoomId?: string | null;
+  linkedScheduleId?: string | null;
+  linkedBy?: Array<{ id: string }> | null;
 }
 
 interface ScheduleFormModalProps {
@@ -46,7 +66,10 @@ interface ScheduleFormModalProps {
   teachers: SimpleTeacher[];
   subjects: SimpleSubject[];
   periods: SimplePeriod[];
+  scheduleSets: SimpleScheduleSet[];
+  examRooms: SimpleExamRoom[];
   defaultClassId?: string;
+  defaultScheduleSetId?: string | null;
 }
 
 const dayLabelMap: Record<DayOfWeek, string> = {
@@ -67,13 +90,18 @@ export function ScheduleFormModal({
   teachers,
   subjects,
   periods,
+  scheduleSets,
+  examRooms,
   defaultClassId = "",
+  defaultScheduleSetId = "",
 }: ScheduleFormModalProps) {
   const [dayOfWeek, setDayOfWeek] = useState<DayOfWeek>(DayOfWeek.MONDAY);
   const [periodId, setPeriodId] = useState("");
   const [classId, setClassId] = useState(defaultClassId);
   const [subjectId, setSubjectId] = useState("");
   const [teacherId, setTeacherId] = useState("");
+  const [scheduleSetId, setScheduleSetId] = useState("");
+  const [examRoomId, setExamRoomId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -85,15 +113,22 @@ export function ScheduleFormModal({
       setClassId(initialData.classId);
       setSubjectId(initialData.subjectId);
       setTeacherId(initialData.teacherId);
+      setScheduleSetId(initialData.scheduleSetId || "");
+      setExamRoomId(initialData.examRoomId || "");
     } else {
       setDayOfWeek(DayOfWeek.MONDAY);
       setPeriodId(periods[0]?.id || "");
       setClassId(defaultClassId || (classes[0]?.id || ""));
       setSubjectId(subjects[0]?.id || "");
       setTeacherId("");
+      setScheduleSetId(defaultScheduleSetId || "");
+      setExamRoomId("");
     }
     setError("");
-  }, [initialData, isOpen, classes, periods, subjects, defaultClassId]);
+  }, [initialData, isOpen, classes, periods, subjects, defaultClassId, defaultScheduleSetId]);
+
+  const selectedSet = scheduleSets.find((s) => s.id === scheduleSetId);
+  const isExamSet = selectedSet?.type === "EXAM";
 
   if (!isOpen) return null;
 
@@ -108,12 +143,20 @@ export function ScheduleFormModal({
       return;
     }
 
+    if (isExamSet && !examRoomId) {
+      setError("Ruang Ujian wajib diisi untuk pekan ujian.");
+      setLoading(false);
+      return;
+    }
+
     const payload: CreateScheduleInput = {
       dayOfWeek,
       periodId,
       classId,
       subjectId,
       teacherId,
+      scheduleSetId,
+      examRoomId: isExamSet ? examRoomId : null,
     };
 
     try {
@@ -155,6 +198,57 @@ export function ScheduleFormModal({
             </div>
           )}
 
+          {/* Schedule Set Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="scheduleSetId">
+                Set Jadwal *
+              </label>
+              <select
+                id="scheduleSetId"
+                value={scheduleSetId}
+                onChange={(e) => {
+                  setScheduleSetId(e.target.value);
+                  const isNewSetExam = scheduleSets.find((s) => s.id === e.target.value)?.type === "EXAM";
+                  if (!isNewSetExam) {
+                    setExamRoomId("");
+                  }
+                }}
+                className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+                required
+              >
+                <option value="">-- Pilih Set Jadwal --</option>
+                {scheduleSets.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.type === "EXAM" ? "Ujian" : "Reguler"})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {isExamSet && (
+              <div>
+                <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="examRoomId">
+                  Ruang Ujian *
+                </label>
+                <select
+                  id="examRoomId"
+                  value={examRoomId}
+                  onChange={(e) => setExamRoomId(e.target.value)}
+                  className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
+                  required={isExamSet}
+                >
+                  <option value="">-- Pilih Ruang Ujian --</option>
+                  {examRooms.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-label-md font-semibold text-on-surface-variant mb-1" htmlFor="dayOfWeek">
@@ -185,7 +279,7 @@ export function ScheduleFormModal({
                 className="w-full px-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all cursor-pointer"
               >
                 <option value="">-- Pilih JP --</option>
-                {periods.map((p) => (
+                {periods.filter((p) => !p.isBreak).map((p) => (
                   <option key={p.id} value={p.id}>
                     JP {p.periodNumber} ({p.startTime} - {p.endTime})
                   </option>
@@ -226,7 +320,7 @@ export function ScheduleFormModal({
               <option value="">-- Pilih Mata Pelajaran --</option>
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
+                  {s.name} ({s.code}){s.isNonKbm ? " [Non-KBM]" : ""}
                 </option>
               ))}
             </select>

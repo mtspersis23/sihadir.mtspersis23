@@ -33,16 +33,27 @@ async function main() {
   });
   console.log(`Semester seeded: ${semester.name}`);
 
-  // 3. Seed Periods (JP 1 to 8)
+  // 3. Seed Schedule Set
+  const scheduleSet = await prisma.scheduleSet.create({
+    data: {
+      name: "Jadwal KBM Reguler",
+      type: "REGULAR",
+      isActive: true,
+      semesterId: semester.id,
+    },
+  });
+  console.log(`Schedule Set seeded: ${scheduleSet.name}`);
+
+  // 3.5. Seed Periods (JP 1 to 8)
   const periods = [
-    { periodNumber: 1, startTime: "07:00", endTime: "07:45" },
-    { periodNumber: 2, startTime: "07:45", endTime: "08:30" },
-    { periodNumber: 3, startTime: "08:30", endTime: "09:15" },
-    { periodNumber: 4, startTime: "09:30", endTime: "10:15" },
-    { periodNumber: 5, startTime: "10:15", endTime: "11:00" },
-    { periodNumber: 6, startTime: "11:00", endTime: "11:45" },
-    { periodNumber: 7, startTime: "12:30", endTime: "13:15" },
-    { periodNumber: 8, startTime: "13:15", endTime: "14:00" },
+    { periodNumber: 1, startTime: "07:00", endTime: "07:45", scheduleSetId: scheduleSet.id },
+    { periodNumber: 2, startTime: "07:45", endTime: "08:30", scheduleSetId: scheduleSet.id },
+    { periodNumber: 3, startTime: "08:30", endTime: "09:15", scheduleSetId: scheduleSet.id },
+    { periodNumber: 4, startTime: "09:30", endTime: "10:15", scheduleSetId: scheduleSet.id },
+    { periodNumber: 5, startTime: "10:15", endTime: "11:00", scheduleSetId: scheduleSet.id },
+    { periodNumber: 6, startTime: "11:00", endTime: "11:45", scheduleSetId: scheduleSet.id },
+    { periodNumber: 7, startTime: "12:30", endTime: "13:15", scheduleSetId: scheduleSet.id },
+    { periodNumber: 8, startTime: "13:15", endTime: "14:00", scheduleSetId: scheduleSet.id },
   ];
 
   for (const p of periods) {

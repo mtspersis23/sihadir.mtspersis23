@@ -49,15 +49,15 @@ export function DailyGeneratorControl() {
       <div>
         <h3 className="text-title-medium font-bold text-on-surface flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">event_upcoming</span>
-          Daily Assignment Generator
+          Generator Absensi Harian (Manual)
         </h3>
         <p className="text-body-sm text-on-surface-variant mt-1">
-          Buat penugasan harian untuk absensi guru dan siswa berdasarkan jadwal master (Master Schedule).
+          Sistem otomatis membuat lembar absensi setiap hari. Gunakan fitur ini hanya jika Anda ingin memperbarui absensi hari ini setelah mengubah jadwal rutin, atau ingin menyiapkan lembar absensi tanggal di masa depan secara manual.
         </p>
       </div>
 
-      <form onSubmit={handleGenerate} className="flex flex-col sm:flex-row items-end gap-3">
-        <div className="flex-1 w-full">
+      <form onSubmit={handleGenerate} className="flex flex-col gap-4">
+        <div className="w-full">
           <label className="block text-label-sm font-semibold text-on-surface-variant mb-1" htmlFor="target-date">
             Pilih Tanggal Penugasan
           </label>
@@ -74,7 +74,7 @@ export function DailyGeneratorControl() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto px-5 py-2.5 bg-primary text-on-primary rounded-lg text-label-md font-bold hover:bg-surface-tint active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full px-5 py-2.5 bg-primary text-on-primary rounded-lg text-label-md font-bold hover:bg-surface-tint active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
         >
           {loading ? (
             <>

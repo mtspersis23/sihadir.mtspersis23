@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // 4. Redirect rules
-  if (isProtectedPath) {
+  if (isProtectedPath || pathname.startsWith("/subjects")) {
     if (!payload) {
       // Not logged in -> redirect to login
       const response = NextResponse.redirect(new URL("/login", request.url));
@@ -45,12 +45,32 @@ export async function proxy(request: NextRequest) {
     // Role-Based Access Control (RBAC)
     const { role } = payload;
 
-    // Teachers can only access Dashboard, Attendance, and Reports
+    // Teachers can access Dashboard, Attendance, Reports, and Students (read-only)
     if (role === "TEACHER") {
       const isRestrictedPath =
         pathname.startsWith("/teachers") ||
+        pathname.startsWith("/staff") ||
         pathname.startsWith("/classes") ||
-        pathname.startsWith("/students");
+        pathname.startsWith("/subjects") ||
+        pathname.startsWith("/dashboard/calendar") ||
+        pathname.startsWith("/dashboard/schedules") ||
+        pathname.startsWith("/dashboard/settings") ||
+        pathname.startsWith("/dashboard/academic-year") ||
+        pathname.startsWith("/dashboard/piket");
+
+      if (isRestrictedPath) {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
+      }
+    }
+
+    // STAFF (Piket/Monitoring) can access Dashboard, Attendance, Piket, and Students (read-only)
+    if (role === "STAFF") {
+      const isRestrictedPath =
+        pathname.startsWith("/subjects") ||
+        pathname.startsWith("/dashboard/calendar") ||
+        pathname.startsWith("/dashboard/settings") ||
+        pathname.startsWith("/dashboard/academic-year") ||
+        pathname.startsWith("/reports");
 
       if (isRestrictedPath) {
         return NextResponse.redirect(new URL("/dashboard", request.url));
@@ -71,7 +91,9 @@ export const config = {
     "/dashboard/:path*",
     "/students/:path*",
     "/teachers/:path*",
+    "/staff/:path*",
     "/classes/:path*",
+    "/subjects/:path*",
     "/attendance/:path*",
     "/reports/:path*",
     "/login",
