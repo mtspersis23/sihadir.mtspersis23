@@ -28,6 +28,38 @@ export default async function DashboardPage() {
     return words[0] ? words[0][0].toUpperCase() : "S";
   };
 
+  // Extract unique classes and sort them sequentially from grade 7 to 9 (supporting Roman Numerals VII, VIII, IX)
+  const getGradeNumber = (str: string): number => {
+    const upper = str.toUpperCase();
+    if (upper.includes("IX")) return 9;
+    if (upper.includes("VIII")) return 8;
+    if (upper.includes("VII")) return 7;
+    return parseInt(str.match(/\d+/)?.[0] || "0", 10);
+  };
+
+  const classNames = Array.from(new Set(stats.todaySchedules.map((s) => s.className)))
+    .sort((a, b) => {
+      const aNum = getGradeNumber(a);
+      const bNum = getGradeNumber(b);
+      if (aNum !== bNum) {
+        return aNum - bNum;
+      }
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    });
+
+  // Extract unique periods (defined by periodNumber and time range)
+  const periodsMap = new Map<number, { periodNumber: number; time: string }>();
+  stats.todaySchedules.forEach((s) => {
+    if (!periodsMap.has(s.periodNumber)) {
+      periodsMap.set(s.periodNumber, {
+        periodNumber: s.periodNumber,
+        time: s.time,
+      });
+    }
+  });
+  const sortedPeriods = Array.from(periodsMap.values())
+    .sort((a, b) => a.periodNumber - b.periodNumber);
+
   return (
     <DashboardLayout>
       <div className="max-w-7xl mx-auto space-y-6">
@@ -118,16 +150,75 @@ export default async function DashboardPage() {
 
         {/* Bento Grid Layout for Complex Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Charts Area (Spans 2 columns) */}
+          {/* Main Area (Spans 2 columns) */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Weekly Student Attendance Trend */}
-            <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm h-80 flex flex-col">
-              <h3 className="text-headline-md font-headline-md text-on-surface font-semibold mb-4">Tren Absensi Siswa Mingguan</h3>
-              <div className="flex-1 bg-surface-container-low rounded-lg border border-outline-variant border-dashed flex items-center justify-center">
-                <span className="text-on-surface-variant font-body-md text-body-md">Grafik absensi mingguan akan tampil setelah data terkumpul</span>
+            {/* Matriks Jadwal Pelajaran Hari Ini */}
+            <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm flex flex-col">
+              <div className="flex justify-between items-center mb-4 bg-surface-container-lowest">
+                <h3 className="text-headline-md font-headline-md text-on-surface font-semibold">
+                  Matriks Jadwal Pelajaran Hari Ini
+                </h3>
+                <span className="text-label-sm font-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded font-medium">
+                  {todayStr}
+                </span>
               </div>
+
+              {stats.todaySchedules.length > 0 ? (
+                <div className="overflow-x-auto border border-outline-variant/60 rounded-xl">
+                  <table className="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                      <tr className="bg-surface-container-low border-b border-outline-variant">
+                        <th className="py-3.5 px-4 text-label-sm font-bold text-on-surface-variant uppercase w-32 border-r border-outline-variant/40">
+                          JP / Waktu
+                        </th>
+                        {classNames.map((className) => (
+                          <th key={className} className="py-3 px-4 text-label-sm font-bold text-on-surface-variant uppercase text-center border-r border-outline-variant/40 last:border-r-0">
+                            Kelas {className}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant/40 text-body-sm font-body-sm text-on-surface">
+                      {sortedPeriods.map((p) => (
+                        <tr key={p.periodNumber} className="hover:bg-surface-bright transition-colors">
+                          <td className="py-3 px-4 font-semibold border-r border-outline-variant/40 bg-surface-container-low/40">
+                            <div className="flex flex-col">
+                              <span className="text-primary font-bold">JP {p.periodNumber}</span>
+                              <span className="text-[10px] text-on-surface-variant/80 font-medium mt-0.5">{p.time}</span>
+                            </div>
+                          </td>
+                          {classNames.map((className) => {
+                            const sched = stats.todaySchedules.find(
+                              (s) => s.periodNumber === p.periodNumber && s.className === className
+                            );
+                            return (
+                              <td key={className} className="py-2.5 px-4 text-center border-r border-outline-variant/40 last:border-r-0 align-middle">
+                                {sched ? (
+                                  <div className="flex flex-col items-center justify-center p-1.5 rounded bg-primary/5 border border-primary/10">
+                                    <span className="font-bold text-primary text-xs leading-tight">{sched.subjectName}</span>
+                                    <span className="text-[10px] text-on-surface-variant font-medium mt-0.5 leading-tight text-center">
+                                      {sched.teacherName}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="text-outline/40 font-semibold">-</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-12 border border-dashed border-outline-variant/60 rounded-xl text-center text-on-surface-variant text-body-sm bg-surface-container-low/20">
+                  <span className="material-symbols-outlined text-[32px] text-outline mb-2">calendar_today</span>
+                  <p>Tidak ada jadwal pelajaran mengajar KBM aktif hari ini</p>
+                </div>
+              )}
             </div>
- 
+
             {/* Recent Student Attendance Table */}
             <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
               <div className="p-6 border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
@@ -210,28 +301,13 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            {/* Today's Schedule */}
-            <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-headline-md font-headline-md text-on-surface font-semibold">Jadwal Pelajaran Hari Ini</h3>
-                <span className="text-label-sm font-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded font-medium">{todayStr}</span>
-              </div>
-              <div className="space-y-4">
-                {stats.todaySchedules.length > 0 ? (
-                  stats.todaySchedules.map((sched) => (
-                    <div key={sched.id} className="flex gap-4 p-3 rounded-lg hover:bg-surface-container-low transition-colors border-l-2 border-primary">
-                      <div className="text-label-md font-label-md text-on-surface-variant w-16 shrink-0 font-semibold">{sched.time}</div>
-                      <div>
-                        <p className="font-semibold text-label-md text-on-surface">{sched.subjectName} - Kelas {sched.className}</p>
-                        <p className="text-body-sm font-body-sm text-on-surface-variant">{sched.teacherName}</p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="py-6 text-center text-on-surface-variant text-body-sm">
-                    Tidak ada jadwal mengajar KBM aktif hari ini
-                  </div>
-                )}
+            {/* Weekly Student Attendance Trend */}
+            <div className="bg-surface-container-lowest p-6 rounded-xl border border-outline-variant shadow-sm h-80 flex flex-col">
+              <h3 className="text-headline-md font-headline-md text-on-surface font-semibold mb-4">Tren Absensi Siswa</h3>
+              <div className="flex-1 bg-surface-container-low rounded-lg border border-outline-variant border-dashed flex items-center justify-center">
+                <span className="text-on-surface-variant font-body-sm text-body-sm text-center px-4">
+                  Grafik absensi mingguan akan tampil setelah data terkumpul
+                </span>
               </div>
             </div>
           </div>

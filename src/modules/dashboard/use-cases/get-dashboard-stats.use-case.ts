@@ -17,9 +17,11 @@ export interface DashboardStatsResult {
   todaySchedules: Array<{
     id: string;
     time: string;
+    periodNumber: number;
     subjectName: string;
     className: string;
     teacherName: string;
+    teacherCode: string;
   }>;
 }
 
@@ -112,6 +114,7 @@ export class GetDashboardStatsUseCase {
         period: true,
         class: true,
         subject: true,
+        originalTeacher: true,
         assignedTeacher: true,
       },
       orderBy: {
@@ -124,9 +127,11 @@ export class GetDashboardStatsUseCase {
     const todaySchedules = schedulesDb.map((sched) => ({
       id: sched.id,
       time: `${sched.period.startTime} - ${sched.period.endTime}`,
+      periodNumber: sched.period.periodNumber || 0,
       subjectName: sched.subject.name,
       className: sched.class.name,
-      teacherName: sched.assignedTeacher.name,
+      teacherName: sched.originalTeacher.name,
+      teacherCode: sched.originalTeacher.code || sched.originalTeacher.name.slice(0, 3).toUpperCase(),
     }));
 
     return {
